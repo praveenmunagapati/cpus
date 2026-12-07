@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux-gcc-clang-sanitizers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [ gcc, clang ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (${{ matrix.cc }} + ASan/UBSan)
+        run: cmake -B build -DCMAKE_C_COMPILER=${{ matrix.cc }} -DENABLE_SANITIZERS=ON
+      - name: Build
+        run: cmake --build build -j
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+
+  windows-mingw:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake (MinGW Makefiles)
+        run: cmake -B build -G "MinGW Makefiles"
+      - name: Build
+        run: cmake --build build -j
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
